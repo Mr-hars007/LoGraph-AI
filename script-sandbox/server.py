@@ -30,7 +30,7 @@ def execute_script(req: ExecuteRequest):
     try:
         # Prepare environment variables
         env = os.environ.copy()
-        env["MOCK_BACKEND_URL"] = req.target_backend_url
+        env["TARGET_BACKEND_URL"] = req.target_backend_url
         # Disable writing bytecode inside sandbox
         env["PYTHONDONTWRITEBYTECODE"] = "1"
 

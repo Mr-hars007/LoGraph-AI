@@ -4,7 +4,7 @@ import requests
 
 BACKEND_URL = "http://localhost:8000"
 AI_URL = "http://localhost:8004"
-MOCK_BE_URLS = {
+TARGET_BE_URLS = {
     "ms-fe": "http://localhost:8001",
     "ms-be": "http://localhost:8002",
     "ms-db": "http://localhost:8003"
@@ -41,16 +41,16 @@ def verify_health():
         error(f"AI Service: UNHEALTHY ({e})")
         return False
 
-    # Check Mock Backends
-    for be_id, url in MOCK_BE_URLS.items():
+    # Check Microservices
+    for be_id, url in TARGET_BE_URLS.items():
         try:
             r = requests.get(f"{url}/health", timeout=2)
             if r.status_code == 200:
-                log(f"Mock Backend {be_id}: HEALTHY")
+                log(f"Microservice {be_id}: HEALTHY")
             else:
                 raise Exception(f"status code {r.status_code}")
         except Exception as e:
-            error(f"Mock Backend {be_id}: UNHEALTHY ({e})")
+            error(f"Microservice {be_id}: UNHEALTHY ({e})")
             return False
 
     log("All services are healthy.")
@@ -202,7 +202,7 @@ def run_incident_loop():
     return False
 
 def main():
-    log("=== Logoph AI End-to-End Self-Healing Integration Test ===")
+    log("=== LoGraph AI End-to-End Self-Healing Integration Test ===")
     
     if not verify_health():
         log("E2E Test FAILED: Stack is unhealthy or offline.")

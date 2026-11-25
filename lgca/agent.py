@@ -7,23 +7,23 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger("LGCA")
 
 # Configuration
-BACKEND_ID = os.environ.get("BACKEND_ID", "mock-be-1")
-MOCK_BACKEND_URL = os.environ.get("MOCK_BACKEND_URL", "http://mock-backend-1:8001")
+BACKEND_ID = os.environ.get("BACKEND_ID", "ms-fe")
+TARGET_BACKEND_URL = os.environ.get("TARGET_BACKEND_URL", "http://microservice-fe:8001")
 CENTRAL_BACKEND_URL = os.environ.get("CENTRAL_BACKEND_URL", "http://backend:8000")
 SANDBOX_URL = os.environ.get("SANDBOX_URL", "http://script-sandbox:8005")
 POLL_INTERVAL = float(os.environ.get("POLL_INTERVAL", "1.0"))
 
 def collect_and_send_telemetry():
     try:
-        # 1. Fetch metrics from the Mock Backend
-        metrics_resp = requests.get(f"{MOCK_BACKEND_URL}/metrics", timeout=2)
+        # 1. Fetch metrics from the Target Service
+        metrics_resp = requests.get(f"{TARGET_BACKEND_URL}/metrics", timeout=2)
         if metrics_resp.status_code != 200:
             logger.error(f"Failed to fetch metrics from backend {BACKEND_ID}: status {metrics_resp.status_code}")
             return
         
         telemetry = metrics_resp.json()
         
-        # 2. Transmit to Logoph AI Backend
+        # 2. Transmit to LoGraph AI Backend
         payload = {
             "backend_id": BACKEND_ID,
             "cpu": telemetry["cpu"],
@@ -75,7 +75,7 @@ def process_pending_actions():
             # Delegate to sandbox
             sandbox_payload = {
                 "script_content": script_content,
-                "target_backend_url": MOCK_BACKEND_URL,
+                "target_backend_url": TARGET_BACKEND_URL,
                 "timeout": 5
             }
             

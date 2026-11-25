@@ -17,9 +17,9 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from models.gnn.model import GNNModel
 from models.conv.model import ConvModel
 
-app = FastAPI(title="Logoph AI Service")
+app = FastAPI(title="LoGraph AI Service")
 
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://postgres:postgres@database:5432/logoph")
+DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://postgres:postgres@database:5432/lograph")
 ARTIFACTS_DIR = os.environ.get("ARTIFACTS_DIR", "/app/artifacts")
 
 # Feature scaling parameters (identical to train.py)
@@ -149,7 +149,7 @@ def predict(req: PredictRequest):
     # Step 1: Clean & Convert & Build Graph features
     # Input shape needed: [1, 3, 5, 7]
     try:
-        # Align nodes: make sure node 0 is mock-be-1, node 1 is mock-be-2, node 2 is mock-be-3
+        # Align nodes: make sure node 0 is ms-fe, node 1 is ms-be, node 2 is ms-db
         node_order = ["ms-fe", "ms-be", "ms-db"]
         
         sample_x = [] # [3, 5, 7]

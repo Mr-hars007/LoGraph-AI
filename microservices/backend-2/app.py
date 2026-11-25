@@ -1,5 +1,6 @@
 import time
 import random
+from typing import Optional
 import uvicorn
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
@@ -15,19 +16,26 @@ port = 8002
 state = {
     "stress_until": 0,
     "stress_intensity": "low",  # low, medium, high
-    "cpu": 25.0,
+    "traffic_rps": 23.0,
+    "target_cpu": 23.0,
+    "total_requests": 0,
+    "cpu": 23.0,
     "memory": 35.0,
-    "request_rate": 20.0,
-    "latency": 40.0,
-    "error_rate": 0.5,
-    "active_requests": 5.0,
-    "queue_depth": 0.0,
+    "request_rate": 23.0,
+    "latency": 38.0,
+    "error_rate": 0.2,
+    "active_requests": 4,
+    "queue_depth": 0,
     "health_status": "NORMAL"
 }
 
 class StressRequest(BaseModel):
     duration: int
     intensity: str
+
+class TrafficConfig(BaseModel):
+    rps: Optional[float] = None
+    target_cpu: Optional[float] = None
 
 def update_state():
     now = time.time()
@@ -63,14 +71,16 @@ def update_state():
             queue_target = random.uniform(1.0, 3.0)
             health = "NORMAL"
     else:
-        cpu_target = random.uniform(20.0, 40.0)
-        mem_target = random.uniform(30.0, 50.0)
-        latency_target = random.uniform(20.0, 80.0)
-        error_target = random.uniform(0.1, 0.9)
-        req_target = random.uniform(10.0, 30.0)
-        active_target = random.uniform(2.0, 8.0)
-        queue_target = 0.0
-        health = "NORMAL"
+        base_cpu = state.get("target_cpu", 23.0)
+        base_rps = state.get("traffic_rps", 23.0)
+        cpu_target = max(5.0, min(98.0, random.uniform(base_cpu * 0.92, base_cpu * 1.08)))
+        req_target = max(1.0, min(1000.0, random.uniform(base_rps * 0.95, base_rps * 1.05)))
+        latency_target = max(8.0, (cpu_target / 100.0) * 95.0 + random.uniform(-2.0, 4.0))
+        mem_target = min(92.0, 25.0 + (cpu_target * 0.45) + random.uniform(-1.5, 1.5))
+        error_target = max(0.01, round((cpu_target / 100.0) ** 2 * 2.5 + random.uniform(-0.05, 0.08), 2))
+        active_target = max(1, int(req_target * 0.12))
+        queue_target = int(max(0, (cpu_target - 70.0) * 0.5)) if cpu_target > 70 else 0
+        health = "DEGRADED" if cpu_target > 75 else "NORMAL"
         
     state["cpu"] = round(cpu_target, 2)
     state["memory"] = round(mem_target, 2)
@@ -133,7 +143,7 @@ def get_home_page():
             </div>
             
             <div class="text-xs text-slate-500 text-center border-t border-slate-800 pt-4">
-                System is monitored by Logoph Guard & Control Agent (LGCA-2)
+                System is monitored by LoGraph Guard & Control Agent (LGCA-2)
             </div>
         </div>
     </body>
@@ -177,6 +187,21 @@ def trigger_recovery():
     state["stress_until"] = 0
     state["stress_intensity"] = "low"
     return {"status": f"Recovered {backend_id} to normal state"}
+
+@app.post("/traffic/config")
+def set_traffic_config(cfg: TrafficConfig):
+    if cfg.rps is not None:
+        state["traffic_rps"] = float(cfg.rps)
+    if cfg.target_cpu is not None:
+        state["target_cpu"] = float(cfg.target_cpu)
+    update_state()
+    return {"status": "ok", "traffic_rps": state["traffic_rps"], "target_cpu": state["target_cpu"]}
+
+@app.get("/traffic/ping")
+@app.post("/traffic/ping")
+def ping_traffic():
+    state["total_requests"] = state.get("total_requests", 0) + 1
+    return {"status": "ok", "backend_id": backend_id, "total_requests": state["total_requests"]}
 
 if __name__ == "__main__":
     uvicorn.run(app, host="0.0.0.0", port=port)

@@ -1,13 +1,11 @@
-version: '3.8'
-
 services:
   database:
     image: postgres:15-alpine
-    container_name: logoph-database
+    container_name: lograph-database
     environment:
       - POSTGRES_USER=postgres
       - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=logoph
+      - POSTGRES_DB=lograph
     ports:
       - "5432:5432"
     volumes:
@@ -20,11 +18,11 @@ services:
 
   backend:
     build: ./backend
-    container_name: logoph-backend
+    container_name: lograph-backend
     ports:
       - "8000:8000"
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@database:5432/logoph
+      - DATABASE_URL=postgresql://postgres:postgres@database:5432/lograph
       - AI_SERVICE_URL=http://ai-service:8004
     depends_on:
       database:
@@ -32,11 +30,11 @@ services:
 
   ai-service:
     build: ./ai-service
-    container_name: logoph-ai-service
+    container_name: lograph-ai-service
     ports:
       - "8004:8004"
     environment:
-      - DATABASE_URL=postgresql://postgres:postgres@database:5432/logoph
+      - DATABASE_URL=postgresql://postgres:postgres@database:5432/lograph
       - ARTIFACTS_DIR=/app/artifacts
     depends_on:
       database:
@@ -46,16 +44,18 @@ services:
 
   frontend:
     build: ./frontend
-    container_name: logoph-frontend
+    container_name: lograph-frontend
     ports:
       - "8080:80"
+    volumes:
+      - ./frontend:/usr/share/nginx/html:ro
     depends_on:
       - backend
 
-  # Mock Backend 1 + LGCA 1
-  mock-backend-1:
-    build: ./mock-backends/backend-1
-    container_name: mock-backend-1
+  # Microservice 1 (Frontend ms-fe) + LGCA 1
+  microservice-fe:
+    build: ./microservices/backend-1
+    container_name: microservice-fe
     ports:
       - "8001:8001"
 
@@ -64,18 +64,18 @@ services:
     container_name: lgca-1
     environment:
       - BACKEND_ID=ms-fe
-      - MOCK_BACKEND_URL=http://mock-backend-1:8001
+      - TARGET_BACKEND_URL=http://microservice-fe:8001
       - CENTRAL_BACKEND_URL=http://backend:8000
       - SANDBOX_URL=http://script-sandbox:8005
     depends_on:
       - backend
-      - mock-backend-1
+      - microservice-fe
       - script-sandbox
 
-  # Mock Backend 2 + LGCA 2
-  mock-backend-2:
-    build: ./mock-backends/backend-2
-    container_name: mock-backend-2
+  # Microservice 2 (Backend ms-be) + LGCA 2
+  microservice-be:
+    build: ./microservices/backend-2
+    container_name: microservice-be
     ports:
       - "8002:8002"
 
@@ -84,18 +84,18 @@ services:
     container_name: lgca-2
     environment:
       - BACKEND_ID=ms-be
-      - MOCK_BACKEND_URL=http://mock-backend-2:8002
+      - TARGET_BACKEND_URL=http://microservice-be:8002
       - CENTRAL_BACKEND_URL=http://backend:8000
       - SANDBOX_URL=http://script-sandbox:8005
     depends_on:
       - backend
-      - mock-backend-2
+      - microservice-be
       - script-sandbox
 
-  # Mock Backend 3 + LGCA 3
-  mock-backend-3:
-    build: ./mock-backends/backend-3
-    container_name: mock-backend-3
+  # Microservice 3 (Database ms-db) + LGCA 3
+  microservice-db:
+    build: ./microservices/backend-3
+    container_name: microservice-db
     ports:
       - "8003:8003"
 
@@ -104,12 +104,12 @@ services:
     container_name: lgca-3
     environment:
       - BACKEND_ID=ms-db
-      - MOCK_BACKEND_URL=http://mock-backend-3:8003
+      - TARGET_BACKEND_URL=http://microservice-db:8003
       - CENTRAL_BACKEND_URL=http://backend:8000
       - SANDBOX_URL=http://script-sandbox:8005
     depends_on:
       - backend
-      - mock-backend-3
+      - microservice-db
       - script-sandbox
 
   # Isolated script execution environment

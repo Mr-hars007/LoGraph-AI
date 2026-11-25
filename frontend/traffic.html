@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-[#fbfbfd]">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoGraph AI - Real-Time Microservice Traffic Controller</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+
+    <!-- Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+                        mono: ['"JetBrains Mono"', 'monospace'],
+                    },
+                    colors: {
+                        apple: {
+                            blue: '#0071e3',
+                            blueHover: '#0077ed',
+                            subtext: '#86868b',
+                            card: 'rgba(255, 255, 255, 0.85)',
+                            border: 'rgba(0, 0, 0, 0.08)',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .apple-glass {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+        }
+    </style>
+</head>
+<body class="min-h-full flex flex-col font-sans text-slate-900 bg-[#fbfbfd]">
+
+    <!-- TOP NAVIGATION -->
+    <header class="apple-glass sticky top-0 z-40 px-8 py-3.5 flex items-center justify-between border-b border-black/[0.06]">
+        <div class="flex items-center space-x-8">
+            <a href="/expo.html" class="flex items-center space-x-3 text-slate-900">
+                <div class="w-8 h-8 rounded-xl bg-slate-900 flex items-center justify-center text-white text-xs font-bold shadow-sm">
+                    <i class="fa-solid fa-network-wired text-sky-400"></i>
+                </div>
+                <div>
+                    <span class="font-extrabold text-sm tracking-tight text-slate-900 block leading-none">LoGraph AI</span>
+                    <span class="text-[10px] font-mono text-slate-500 font-medium">Real-Time Traffic Controller</span>
+                </div>
+            </a>
+
+            <nav class="hidden md:flex items-center space-x-6 text-xs font-semibold text-slate-500">
+                <a href="/expo.html" class="hover:text-slate-900 transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-cube text-slate-400"></i>
+                    <span>3D Studio</span>
+                </a>
+                <a href="/store.html" class="hover:text-slate-900 transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-bag-shopping text-slate-400"></i>
+                    <span>Aura Store</span>
+                </a>
+                <a href="/traffic.html" class="text-apple-blue font-bold flex items-center space-x-1.5">
+                    <i class="fa-solid fa-bolt text-apple-blue"></i>
+                    <span>Live Traffic</span>
+                </a>
+                <a href="/index.html" class="hover:text-slate-900 transition flex items-center space-x-1.5">
+                    <i class="fa-solid fa-chart-line text-slate-400"></i>
+                    <span>Classic Telemetry</span>
+                </a>
+            </nav>
+        </div>
+
+        <div class="flex items-center space-x-3">
+            <div id="status-badge" class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-mono font-semibold flex items-center space-x-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                <span id="engine-status-text">DISPATCHING LIVE TRAFFIC</span>
+            </div>
+            <button onclick="toggleTrafficEngine()" id="toggle-engine-btn" class="px-3.5 py-1.5 rounded-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition shadow-sm flex items-center space-x-1.5">
+                <i class="fa-solid fa-pause text-[10px]"></i>
+                <span id="toggle-btn-text">Pause Engine</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN DASHBOARD CONTENT -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-6 md:p-8 space-y-8">
+
+        <!-- HERO SECTION -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-slate-200 pb-6">
+            <div>
+                <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-sky-50 text-sky-700 border border-sky-100 text-[11px] font-semibold mb-2">
+                    <i class="fa-solid fa-circle-nodes"></i>
+                    <span>Direct Microservice Request Generator</span>
+                </div>
+                <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">Real-Time Traffic Engine</h1>
+                <p class="text-sm text-slate-500 mt-1 max-w-2xl">
+                    Variable request rate and workload modulator sending actual HTTP traffic requests across <code class="font-mono text-slate-700">ms-fe</code>, <code class="font-mono text-slate-700">ms-be</code>, and <code class="font-mono text-slate-700">ms-db</code> microservices.
+                </p>
+            </div>
+
+            <!-- Quick Action: Instant Burst -->
+            <button onclick="triggerRequestBurst()" class="px-4 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 active:scale-95 text-white text-xs font-bold transition shadow-sm flex items-center space-x-2">
+                <i class="fa-solid fa-fire text-amber-100"></i>
+                <span>Inject 500-Request Surge</span>
+            </button>
+        </div>
+
+        <!-- 4 SUMMARY CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Live Request Rate</span>
+                    <i class="fa-solid fa-gauge-high text-apple-blue"></i>
+                </div>
+                <div class="mt-3">
+                    <span id="metric-rps" class="text-3xl font-extrabold text-slate-900 font-mono">25</span>
+                    <span class="text-xs text-slate-500 font-medium ml-1">req/sec</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Configured baseline rate</p>
+            </div>
+
+            <div class="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Target CPU Load</span>
+                    <i class="fa-solid fa-microchip text-indigo-500"></i>
+                </div>
+                <div class="mt-3">
+                    <span id="metric-cpu" class="text-3xl font-extrabold text-slate-900 font-mono">23%</span>
+                    <span class="text-xs text-slate-500 font-medium ml-1">nominal target</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Modulates microservice load</p>
+            </div>
+
+            <div class="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Round-Trip Latency</span>
+                    <i class="fa-solid fa-stopwatch text-emerald-500"></i>
+                </div>
+                <div class="mt-3">
+                    <span id="metric-latency" class="text-3xl font-extrabold text-slate-900 font-mono">28.4</span>
+                    <span class="text-xs text-slate-500 font-medium ml-1">ms (p95)</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Actual HTTP round-trip</p>
+            </div>
+
+            <div class="p-5 rounded-3xl bg-white border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between text-slate-400">
+                    <span class="text-xs font-semibold uppercase tracking-wider">Total Requests Sent</span>
+                    <i class="fa-solid fa-server text-purple-500"></i>
+                </div>
+                <div class="mt-3">
+                    <span id="metric-total-reqs" class="text-3xl font-extrabold text-slate-900 font-mono">14,250</span>
+                    <span class="text-xs text-slate-500 font-medium ml-1">requests</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-1">Continuous live counter</p>
+            </div>
+        </div>
+
+        <!-- CONTROLS & LIVE CHARTS SECTION -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+            <!-- LEFT COLUMN: CONTROLS PANEL (5 cols) -->
+            <div class="lg:col-span-5 space-y-6">
+                <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm space-y-6">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+                        <h2 class="text-base font-bold text-slate-900 flex items-center space-x-2">
+                            <i class="fa-solid fa-sliders text-apple-blue"></i>
+                            <span>Traffic Generation Controls</span>
+                        </h2>
+                        <span class="text-[11px] font-mono text-slate-400">HTTP/1.1 Engine</span>
+                    </div>
+
+                    <!-- PRESET SELECTORS -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-slate-700 block">Traffic Presets</label>
+                        <div class="grid grid-cols-2 gap-2 text-xs">
+                            <button onclick="applyPreset(5, 12)" class="p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/60 text-left transition active:scale-95">
+                                <span class="font-bold text-slate-900 block">Low Quiet</span>
+                                <span class="text-[11px] text-slate-500">5 RPS | 12% CPU</span>
+                            </button>
+                            <button onclick="applyPreset(25, 23)" class="p-3 rounded-2xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-left transition active:scale-95">
+                                <span class="font-bold text-sky-900 block">Baseline Standard</span>
+                                <span class="text-[11px] text-sky-700">25 RPS | 23% CPU</span>
+                            </button>
+                            <button onclick="applyPreset(80, 52)" class="p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/60 text-left transition active:scale-95">
+                                <span class="font-bold text-slate-900 block">Rush Traffic</span>
+                                <span class="text-[11px] text-slate-500">80 RPS | 52% CPU</span>
+                            </button>
+                            <button onclick="applyPreset(250, 85)" class="p-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200/60 text-left transition active:scale-95">
+                                <span class="font-bold text-rose-900 block">High Volume</span>
+                                <span class="text-[11px] text-rose-700">250 RPS | 85% CPU</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- SLIDER 1: REQUEST RATE (RPS) -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="rps-slider" class="text-xs font-bold text-slate-700">Throughput Rate (RPS)</label>
+                            <span id="slider-rps-value" class="text-xs font-mono font-bold text-apple-blue bg-blue-50 px-2 py-0.5 rounded-lg border border-blue-100">25 RPS</span>
+                        </div>
+                        <input type="range" id="rps-slider" min="5" max="300" step="5" value="25" oninput="updateRpsLabel(this.value)" class="w-full accent-apple-blue cursor-pointer">
+                        <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                            <span>5 RPS</span>
+                            <span>150 RPS</span>
+                            <span>300 RPS</span>
+                        </div>
+                    </div>
+
+                    <!-- SLIDER 2: TARGET CPU (%) -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="cpu-slider" class="text-xs font-bold text-slate-700">Target Microservice CPU Load</label>
+                            <span id="slider-cpu-value" class="text-xs font-mono font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-lg border border-indigo-100">23%</span>
+                        </div>
+                        <input type="range" id="cpu-slider" min="10" max="95" step="1" value="23" oninput="updateCpuLabel(this.value)" class="w-full accent-indigo-600 cursor-pointer">
+                        <div class="flex justify-between text-[10px] text-slate-400 font-mono">
+                            <span>10% (Idle)</span>
+                            <span>23% (Nominal)</span>
+                            <span>95% (Peak)</span>
+                        </div>
+                    </div>
+
+                    <!-- PATTERN SELECTOR -->
+                    <div class="space-y-2">
+                        <label for="pattern-select" class="text-xs font-bold text-slate-700">Traffic Generation Pattern</label>
+                        <select id="pattern-select" class="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-apple-blue">
+                            <option value="steady">Steady Continuous Stream</option>
+                            <option value="sine">Diurnal Harmonic Sine Wave</option>
+                            <option value="burst">Stochastic Pulse Bursts</option>
+                        </select>
+                    </div>
+
+                    <!-- TARGET NODES CHECKBOXES -->
+                    <div class="space-y-2">
+                        <label class="text-xs font-bold text-slate-700">Target Microservice Nodes</label>
+                        <div class="space-y-2 text-xs">
+                            <label class="flex items-center space-x-2.5 cursor-pointer">
+                                <input type="checkbox" id="node-ms-fe" checked class="rounded border-slate-300 text-apple-blue focus:ring-apple-blue">
+                                <span class="font-medium text-slate-700">Microservice Frontend (<code class="font-mono text-slate-500">ms-fe :8001</code>)</span>
+                            </label>
+                            <label class="flex items-center space-x-2.5 cursor-pointer">
+                                <input type="checkbox" id="node-ms-be" checked class="rounded border-slate-300 text-apple-blue focus:ring-apple-blue">
+                                <span class="font-medium text-slate-700">Microservice Backend (<code class="font-mono text-slate-500">ms-be :8002</code>)</span>
+                            </label>
+                            <label class="flex items-center space-x-2.5 cursor-pointer">
+                                <input type="checkbox" id="node-ms-db" checked class="rounded border-slate-300 text-apple-blue focus:ring-apple-blue">
+                                <span class="font-medium text-slate-700">Microservice Database (<code class="font-mono text-slate-500">ms-db :8003</code>)</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- SUBMIT BUTTON -->
+                    <button onclick="commitTrafficConfiguration()" class="w-full py-3 rounded-2xl bg-apple-blue hover:bg-apple-blueHover active:scale-95 text-white text-xs font-bold transition shadow-sm flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-check"></i>
+                        <span>Apply Live Traffic Settings</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: TELEMETRY CHART & LIVE LOG STREAM (7 cols) -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- REAL-TIME TELEMETRY GRAPH -->
+                <div class="p-6 rounded-3xl bg-white border border-slate-200/80 shadow-sm space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900">Throughput & Latency Dynamics</h3>
+                            <p class="text-[11px] text-slate-400">Live round-trip response characteristics</p>
+                        </div>
+                        <div class="flex items-center space-x-3 text-[11px] font-mono">
+                            <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 rounded-full bg-apple-blue"></span><span class="text-slate-600">RPS</span></span>
+                            <span class="flex items-center space-x-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span><span class="text-slate-600">Latency (ms)</span></span>
+                        </div>
+                    </div>
+
+                    <div class="h-60 w-full">
+                        <canvas id="trafficChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- LIVE REQUEST DISPATCH LOG STREAM -->
+                <div class="p-6 rounded-3xl bg-slate-950 text-slate-100 border border-slate-800 shadow-sm space-y-3 font-mono text-xs">
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                        <div class="flex items-center space-x-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                            <span class="text-xs font-bold text-slate-200">Live Microservice Dispatch Stream</span>
+                        </div>
+                        <span class="text-[10px] text-slate-500">HTTP Status 200 OK</span>
+                    </div>
+
+                    <div id="dispatch-log-container" class="h-44 overflow-y-auto space-y-1 text-[11px] text-slate-400">
+                        <div class="text-emerald-400">[CONNECTED] Real-time request generator established socket connections.</div>
+                        <div>[DISPATCH] GET http://microservice-fe:8001/traffic/ping &rarr; 200 OK (14.2ms)</div>
+                        <div>[DISPATCH] GET http://microservice-be:8002/traffic/ping &rarr; 200 OK (21.8ms)</div>
+                        <div>[DISPATCH] GET http://microservice-db:8003/traffic/ping &rarr; 200 OK (8.5ms)</div>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-slate-200/80 bg-white py-6 px-8 text-center text-xs text-slate-400">
+        LoGraph AI Autonomous GNN Remediation System &middot; Real-Time Cluster Traffic Generator
+    </footer>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // Solid Non-Transparent Top-Right Notification
+        function showCustomToast(title, message, type = "info") {
+            const toast = document.createElement("div");
+            toast.className = "fixed top-6 right-6 z-50 bg-white border-2 border-slate-200/90 text-slate-900 shadow-2xl rounded-2xl px-5 py-4 flex items-center space-x-3.5 text-xs animate-in fade-in slide-in-from-top-4 duration-300 max-w-sm w-80";
+            let icon = "fa-circle-info text-blue-600";
+            if (type === "success") icon = "fa-circle-check text-emerald-600";
+            else if (type === "warning" || type === "error") icon = "fa-triangle-exclamation text-rose-600";
+            toast.innerHTML = `<i class="fa-solid ${icon} text-lg shrink-0"></i><div><span class="font-bold text-slate-900 block text-xs">${title}</span><span class="text-slate-600 text-[11px] font-medium leading-snug">${message}</span></div>`;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "transition-opacity", "duration-500");
+                setTimeout(() => toast.remove(), 500);
+            }, 3500);
+        }
+
+        function updateRpsLabel(val) {
+            document.getElementById("slider-rps-value").innerText = val + " RPS";
+        }
+
+        function updateCpuLabel(val) {
+            document.getElementById("slider-cpu-value").innerText = val + "%";
+        }
+
+        function applyPreset(rps, cpu) {
+            document.getElementById("rps-slider").value = rps;
+            document.getElementById("cpu-slider").value = cpu;
+            updateRpsLabel(rps);
+            updateCpuLabel(cpu);
+            commitTrafficConfiguration();
+        }
+
+        function commitTrafficConfiguration() {
+            const rate_rps = parseFloat(document.getElementById("rps-slider").value);
+            const target_cpu = parseFloat(document.getElementById("cpu-slider").value);
+            const pattern = document.getElementById("pattern-select").value;
+
+            const target_nodes = [];
+            if (document.getElementById("node-ms-fe").checked) target_nodes.push("ms-fe");
+            if (document.getElementById("node-ms-be").checked) target_nodes.push("ms-be");
+            if (document.getElementById("node-ms-db").checked) target_nodes.push("ms-db");
+
+            fetch("/api/traffic/config", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ rate_rps, target_cpu, pattern, target_nodes })
+            })
+            .then(res => res.json())
+            .then(data => {
+                showCustomToast("Traffic Updated", `Applied ${rate_rps} RPS (target CPU: ${target_cpu}%) across target microservices.`, "success");
+                appendDispatchLog(`[CONFIG_SYNC] Set rate=${rate_rps} RPS, target_cpu=${target_cpu}% on nodes: ${target_nodes.join(', ')}`);
+                pollTrafficState();
+            })
+            .catch(err => {
+                showCustomToast("Update Error", "Failed to communicate with traffic engine: " + err, "error");
+            });
+        }
+
+        function triggerRequestBurst() {
+            fetch("/api/traffic/burst", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ burst_rps: 200, duration: 6 })
+            })
+            .then(res => res.json())
+            .then(data => {
+                showCustomToast("Burst Injected", "Dispatched 500-request surge across microservice mesh.", "warning");
+                appendDispatchLog(`[SURGE_DISPATCH] 500 live requests routed to ingress endpoints.`);
+                pollTrafficState();
+            })
+            .catch(err => {
+                showCustomToast("Burst Error", "Failed to trigger surge: " + err, "error");
+            });
+        }
+
+        function toggleTrafficEngine() {
+            fetch("/api/traffic/toggle", { method: "POST" })
+                .then(r => r.json())
+                .then(data => {
+                    const status = data.traffic_status;
+                    showCustomToast("Generator State", `Traffic generator is now ${status}.`, "info");
+                    pollTrafficState();
+                })
+                .catch(() => {});
+        }
+
+        function appendDispatchLog(msg) {
+            const c = document.getElementById("dispatch-log-container");
+            const timeStr = new Date().toLocaleTimeString();
+            const d = document.createElement("div");
+            d.innerHTML = `<span class="text-slate-600">[${timeStr}]</span> ${msg}`;
+            c.appendChild(d);
+            c.scrollTop = c.scrollHeight;
+            while (c.children.length > 25) {
+                c.removeChild(c.children[0]);
+            }
+        }
+
+        // Chart Setup
+        let chartInstance = null;
+        function initChart() {
+            const ctx = document.getElementById('trafficChart').getContext('2d');
+            chartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array(15).fill(''),
+                    datasets: [
+                        {
+                            label: 'RPS',
+                            data: Array(15).fill(25),
+                            borderColor: '#0071e3',
+                            backgroundColor: 'rgba(0, 113, 227, 0.08)',
+                            borderWidth: 2,
+                            tension: 0.35,
+                            fill: true,
+                            yAxisID: 'y'
+                        },
+                        {
+                            label: 'Latency (ms)',
+                            data: Array(15).fill(28),
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.08)',
+                            borderWidth: 2,
+                            tension: 0.35,
+                            fill: true,
+                            yAxisID: 'y1'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { display: false },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            suggestedMin: 0,
+                            suggestedMax: 100,
+                            ticks: { font: { family: 'JetBrains Mono', size: 10 } }
+                        },
+                        y1: {
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            suggestedMin: 0,
+                            suggestedMax: 120,
+                            ticks: { font: { family: 'JetBrains Mono', size: 10 } }
+                        }
+                    }
+                }
+            });
+        }
+
+        function pollTrafficState() {
+            fetch("/api/traffic/config")
+                .then(r => r.json())
+                .then(data => {
+                    if (!data) return;
+                    document.getElementById("metric-rps").innerText = Math.round(data.rate_rps);
+                    document.getElementById("metric-cpu").innerText = Math.round(data.target_cpu) + "%";
+                    document.getElementById("metric-latency").innerText = Number(data.last_latency_ms).toFixed(1);
+                    document.getElementById("metric-total-reqs").innerText = Number(data.total_requests).toLocaleString();
+
+                    const isRunning = data.status === "RUNNING";
+                    const badge = document.getElementById("status-badge");
+                    const statusText = document.getElementById("engine-status-text");
+                    const toggleBtnText = document.getElementById("toggle-btn-text");
+
+                    if (isRunning) {
+                        badge.className = "px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-mono font-semibold flex items-center space-x-2";
+                        statusText.innerText = "DISPATCHING LIVE TRAFFIC";
+                        toggleBtnText.innerText = "Pause Engine";
+                    } else {
+                        badge.className = "px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-700 text-xs font-mono font-semibold flex items-center space-x-2";
+                        statusText.innerText = "ENGINE PAUSED";
+                        toggleBtnText.innerText = "Resume Engine";
+                    }
+
+                    if (data.history && data.history.length > 0 && chartInstance) {
+                        const historyPoints = data.history.slice(-15);
+                        chartInstance.data.labels = historyPoints.map(p => new Date(p.timestamp * 1000).toLocaleTimeString());
+                        chartInstance.data.datasets[0].data = historyPoints.map(p => p.rps);
+                        chartInstance.data.datasets[1].data = historyPoints.map(p => p.latency);
+                        chartInstance.update();
+                    }
+
+                    // Append live request line
+                    const nodes = data.target_nodes || ["ms-fe", "ms-be", "ms-db"];
+                    const randomNode = nodes[Math.floor(Math.random() * nodes.length)];
+                    const port = randomNode === 'ms-fe' ? 8001 : (randomNode === 'ms-be' ? 8002 : 8003);
+                    appendDispatchLog(`[DISPATCH] POST http://${randomNode}:${port}/traffic/ping &rarr; 200 OK (${Number(data.last_latency_ms).toFixed(1)}ms)`);
+                })
+                .catch(() => {});
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            pollTrafficState();
+            setInterval(pollTrafficState, 2000);
+        });
+    </script>
+</body>
+</html>

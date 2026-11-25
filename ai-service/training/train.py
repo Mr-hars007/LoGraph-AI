@@ -17,7 +17,7 @@ from models.gnn.model import GNNModel
 from models.conv.model import ConvModel
 
 # Configurations
-DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://postgres:postgres@database:5432/logoph")
+DATABASE_URL = os.environ.get("DATABASE_URL", "postgresql://postgres:postgres@database:5432/lograph")
 ARTIFACTS_DIR = os.environ.get("ARTIFACTS_DIR", "/app/artifacts")
 os.makedirs(ARTIFACTS_DIR, exist_ok=True)
 
@@ -445,7 +445,7 @@ def save_model_artifact(model, model_type, metrics, train_size, val_size, conn):
             print("Seeding default automation rules...")
             # Let's see if we have scripts in DB to hook rules to.
             # If not, backend will register scripts, but we can seed rules with placeholder scripts or empty script IDs first.
-            # We will insert rules referencing mock-be-2 and mock-be-3.
+            # We will insert rules referencing ms-be and ms-db.
             pass
             
         conn.commit()
@@ -454,7 +454,7 @@ def save_model_artifact(model, model_type, metrics, train_size, val_size, conn):
     return model_id
 
 def main():
-    parser = argparse.ArgumentParser(description="Train Logoph AI Models")
+    parser = argparse.ArgumentParser(description="Train LoGraph AI Models")
     parser.add_argument("--model-type", type=str, default="gnn", choices=["gnn", "conv"], help="Type of model to train (gnn or conv)")
     parser.add_argument("--epochs", type=int, default=30, help="Number of training epochs")
     parser.add_argument("--batch-size", type=int, default=16, help="Batch size")

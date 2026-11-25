@@ -3,7 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Logoph AI - GNN Remediation Dashboard</title>
+    <title>LoGraph AI - GNN Remediation Dashboard</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js -->
@@ -37,11 +38,27 @@
                 <i class="fa-solid fa-network-wired"></i> LG
             </div>
             <div>
-                <h1 class="text-xl font-bold text-slate-100 tracking-wide">Logoph AI</h1>
+                <h1 class="text-xl font-bold text-slate-100 tracking-wide">LoGraph AI</h1>
                 <p class="text-xs text-slate-400">GNN Self-Healing Operations Dashboard</p>
             </div>
         </div>
         
+        <!-- Quick Navigation -->
+        <div class="hidden lg:flex items-center space-x-3 text-xs font-medium">
+            <a href="/expo.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-cube text-indigo-400"></i>
+                <span>3D Spatial Studio</span>
+            </a>
+            <a href="/store.html" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-bag-shopping text-cyan-400"></i>
+                <span>Aura Store</span>
+            </a>
+            <a href="/traffic.html" class="px-3 py-1.5 rounded-lg bg-indigo-950/60 border border-indigo-500/30 text-indigo-300 hover:bg-indigo-900/60 transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-bolt text-amber-400"></i>
+                <span>Live Traffic Controller</span>
+            </a>
+        </div>
+
         <!-- ML Model Status Panel -->
         <div id="active-model-panel" class="bg-slate-800 border border-slate-700 rounded-lg px-4 py-2 flex items-center space-x-6 text-sm">
             <div>
@@ -118,12 +135,12 @@
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-5">
                 <div class="flex justify-between items-center mb-4">
                     <h2 class="text-lg font-semibold text-red-400">
-                        <i class="fa-solid fa-circle-radiation mr-2"></i> Demo Attack Simulation
+                        <i class="fa-solid fa-circle-radiation mr-2"></i> Live Incident Injection
                     </h2>
                     <span class="text-xs bg-red-950/50 border border-red-900/50 text-red-400 px-2 py-0.5 rounded font-mono">SANDBOXED</span>
                 </div>
                 <p class="text-sm text-slate-400 mb-4">
-                    Simulate artificial workload pressure to trigger degradation. The system is strictly bounded locally.
+                    Inject production workload pressure to trigger degradation. The system is strictly bounded locally.
                 </p>
                 
                 <div class="space-y-4">
@@ -132,7 +149,7 @@
                         <select id="sim-scenario" class="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-slate-300 focus:outline-none focus:border-indigo-500">
                             <option value="cascade_traffic">Frontend Traffic Spike (Cascades to BE & DB)</option>
                             <option value="cascade_db">Database Connection Lockup (Cascades up to BE & FE)</option>
-                            <option value="isolated_be">Isolated Gunicorn Worker Leak (MS BE High Load)</option>
+                            <option value="isolated_be">Isolated Microservice Backend Spike (MS BE High Load)</option>
                         </select>
                     </div>
                     
@@ -927,6 +944,20 @@
             });
         }
 
+        function showCustomToast(title, message, type = "info") {
+            const toast = document.createElement("div");
+            toast.className = "fixed top-6 right-6 z-50 bg-white border-2 border-slate-200/90 text-slate-900 shadow-2xl rounded-2xl px-5 py-4 flex items-center space-x-3.5 text-xs animate-in fade-in slide-in-from-top-4 duration-300 max-w-sm w-80";
+            let icon = "fa-circle-info text-blue-600";
+            if (type === "success") icon = "fa-circle-check text-emerald-600";
+            else if (type === "warning" || type === "error") icon = "fa-triangle-exclamation text-rose-600";
+            toast.innerHTML = `<i class="fa-solid ${icon} text-lg shrink-0"></i><div><span class="font-bold text-slate-900 block text-xs">${title}</span><span class="text-slate-600 text-[11px] font-medium leading-snug">${message}</span></div>`;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add("opacity-0", "transition-opacity", "duration-500");
+                setTimeout(() => toast.remove(), 500);
+            }, 3500);
+        }
+
         // Demo Actions
         function startSimulation() {
             const scenario = document.getElementById("sim-scenario").value;
@@ -937,8 +968,8 @@
                 body: JSON.stringify({ scenario })
             })
             .then(res => res.json())
-            .then(data => alert(data.message || "Simulation scenario triggered successfully!"))
-            .catch(err => alert("Failed to trigger simulation scenario: " + err));
+            .then(data => showCustomToast("Scenario Triggered", data.message || "Simulation scenario triggered successfully!", "warning"))
+            .catch(err => showCustomToast("Scenario Error", "Failed to trigger simulation: " + err, "error"));
         }
 
         function stopSimulation() {
@@ -950,7 +981,7 @@
                     body: JSON.stringify({ backend_id: be })
                 }).catch(err => console.error("Failed to recover: " + be, err));
             });
-            alert("Sent recovery signals to all microservices.");
+            showCustomToast("Self-Healing Active", "Sent recovery signals to all microservices.", "success");
         }
 
         // Modal triggers
@@ -963,7 +994,7 @@
 import urllib.request
 import os
 
-backend_url = os.environ.get("MOCK_BACKEND_URL")
+backend_url = os.environ.get("TARGET_BACKEND_URL")
 # Complete recovery trigger
 req = urllib.request.Request(f"{backend_url}/recover", method="POST")
 urllib.request.urlopen(req)
@@ -1016,8 +1047,9 @@ print("Recovery completed successfully.")`;
             .then(() => {
                 closeScriptModal();
                 fetchScripts();
+                showCustomToast("Script Saved", "Remediation script saved successfully.", "success");
             })
-            .catch(err => alert("Error saving script: " + err));
+            .catch(err => showCustomToast("Script Error", "Error saving script: " + err, "error"));
         }
 
         function openRuleModal() {
@@ -1056,7 +1088,7 @@ print("Recovery completed successfully.")`;
             const enabled = document.getElementById("rule-enabled").checked;
             
             if (!script_id) {
-                alert("Please select a script");
+                showCustomToast("Input Required", "Please select a remediation script.", "warning");
                 return;
             }
             
@@ -1069,8 +1101,9 @@ print("Recovery completed successfully.")`;
             .then(() => {
                 closeRuleModal();
                 fetchRules();
+                showCustomToast("Rule Saved", "Decision rule registered successfully.", "success");
             })
-            .catch(err => alert("Error saving rule: " + err));
+            .catch(err => showCustomToast("Rule Error", "Error saving rule: " + err, "error"));
         }
 
         function toggleRule(rule_id) {
@@ -1090,7 +1123,7 @@ print("Recovery completed successfully.")`;
             })
             .then(res => res.json())
             .then(() => fetchRules())
-            .catch(err => alert("Failed to toggle rule: " + err));
+            .catch(err => showCustomToast("Rule Error", "Failed to toggle rule: " + err, "error"));
         }
 
         function openTrainModal() {
@@ -1115,9 +1148,9 @@ print("Recovery completed successfully.")`;
             .then(res => res.json())
             .then(() => {
                 closeTrainModal();
-                alert("Training job triggered in background! Visual metrics will update when complete.");
+                showCustomToast("Training Started", "GNN training job dispatched. Metrics will update when complete.", "info");
             })
-            .catch(err => alert("Failed to trigger training: " + err));
+            .catch(err => showCustomToast("Training Error", "Failed to trigger training: " + err, "error"));
         }
     </script>
 </body>

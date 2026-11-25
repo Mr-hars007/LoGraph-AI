@@ -31,7 +31,7 @@ class GraphConv(nn.Module):
 class GNNModel(nn.Module):
     def __init__(self, in_features, hidden_features, num_classes=3):
         super(GNNModel, self).__init__()
-        # 3 mock backends form a fully connected triangle (or cyclic graph)
+        # 3 microservices form a fully connected triangle (or cyclic graph)
         # A = [[0, 1, 1], [1, 0, 1], [1, 1, 0]]
         # A_tilde (with self loops) = [[1, 1, 1], [1, 1, 1], [1, 1, 1]]
         # D_tilde = diag(3, 3, 3)
