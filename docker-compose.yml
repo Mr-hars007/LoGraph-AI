@@ -21,6 +21,8 @@ services:
     container_name: lograph-backend
     ports:
       - "8000:8000"
+    volumes:
+      - ./backend:/app
     environment:
       - DATABASE_URL=postgresql://postgres:postgres@database:5432/lograph
       - AI_SERVICE_URL=http://ai-service:8004
@@ -33,14 +35,15 @@ services:
     container_name: lograph-ai-service
     ports:
       - "8004:8004"
+    volumes:
+      - ./ai-service:/app
+      - ai-artifacts:/app/artifacts
     environment:
       - DATABASE_URL=postgresql://postgres:postgres@database:5432/lograph
       - ARTIFACTS_DIR=/app/artifacts
     depends_on:
       database:
         condition: service_healthy
-    volumes:
-      - ai-artifacts:/app/artifacts
 
   frontend:
     build: ./frontend
@@ -56,12 +59,16 @@ services:
   microservice-fe:
     build: ./microservices/backend-1
     container_name: microservice-fe
+    volumes:
+      - ./microservices/backend-1:/app
     ports:
       - "8001:8001"
 
   lgca-1:
     build: ./lgca
     container_name: lgca-1
+    volumes:
+      - ./lgca:/app
     environment:
       - BACKEND_ID=ms-fe
       - TARGET_BACKEND_URL=http://microservice-fe:8001
@@ -76,12 +83,16 @@ services:
   microservice-be:
     build: ./microservices/backend-2
     container_name: microservice-be
+    volumes:
+      - ./microservices/backend-2:/app
     ports:
       - "8002:8002"
 
   lgca-2:
     build: ./lgca
     container_name: lgca-2
+    volumes:
+      - ./lgca:/app
     environment:
       - BACKEND_ID=ms-be
       - TARGET_BACKEND_URL=http://microservice-be:8002
@@ -96,12 +107,16 @@ services:
   microservice-db:
     build: ./microservices/backend-3
     container_name: microservice-db
+    volumes:
+      - ./microservices/backend-3:/app
     ports:
       - "8003:8003"
 
   lgca-3:
     build: ./lgca
     container_name: lgca-3
+    volumes:
+      - ./lgca:/app
     environment:
       - BACKEND_ID=ms-db
       - TARGET_BACKEND_URL=http://microservice-db:8003
@@ -116,6 +131,8 @@ services:
   script-sandbox:
     build: ./script-sandbox
     container_name: script-sandbox
+    volumes:
+      - ./script-sandbox:/app
     ports:
       - "8005:8005"
     privileged: false

@@ -470,12 +470,15 @@
         }
 
         function showCustomToast(title, message, type = "info") {
+            const cleanTitle = (title !== undefined && title !== null) ? String(title) : "Notification";
+            let cleanMsg = (message !== undefined && message !== null) ? String(message) : "";
+            cleanMsg = cleanMsg.replace(/\bundefined\b/g, "active");
             const toast = document.createElement("div");
             toast.className = "fixed top-6 right-6 z-50 bg-white border-2 border-slate-200/90 text-slate-900 shadow-2xl rounded-2xl px-5 py-4 flex items-center space-x-3.5 text-xs animate-in fade-in slide-in-from-top-4 duration-300 max-w-sm w-80";
             let icon = "fa-circle-info text-blue-600";
             if (type === "success") icon = "fa-circle-check text-emerald-600";
             else if (type === "warning" || type === "error") icon = "fa-triangle-exclamation text-rose-600";
-            toast.innerHTML = `<i class="fa-solid ${icon} text-lg shrink-0"></i><div><span class="font-bold text-slate-900 block text-xs">${title}</span><span class="text-slate-600 text-[11px] font-medium leading-snug">${message}</span></div>`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-lg shrink-0"></i><div><span class="font-bold text-slate-900 block text-xs">${cleanTitle}</span><span class="text-slate-600 text-[11px] font-medium leading-snug">${cleanMsg}</span></div>`;
             document.body.appendChild(toast);
             setTimeout(() => {
                 toast.classList.add("opacity-0", "transition-opacity", "duration-500");

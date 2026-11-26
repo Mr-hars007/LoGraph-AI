@@ -133,7 +133,7 @@ def main():
             print("Exiting manager. Goodbye!")
             break
         elif choice == "1":
-            run_cmd(["docker", "compose", "up", "-d", "--remove-orphans"])
+            run_cmd(["docker", "compose", "up", "--build", "-d", "--remove-orphans"])
             input("\nPress Enter to continue...")
         elif choice == "2":
             run_cmd(["docker", "compose", "down", "-v", "--remove-orphans"])
